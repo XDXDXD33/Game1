@@ -45,7 +45,7 @@ function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 $("register").onclick=()=>{let n=$("name").value.trim();if(!n)return alert("請輸入術師姓名");player={name:n,hp:160,ce:100,domain:0};$("greeting").textContent=n+"，登記完成";$("weapon").textContent="尚未抽取";$("tech").textContent="尚未抽取";$("draw").disabled=false;$("enter").disabled=true;screen("draw")};
 $("draw").onclick=()=>{let pool=techniques.filter(t=>!db.used.includes(t[0]));if(!pool.length)return alert("術式池已耗盡");tech=pool[Math.floor(Math.random()*pool.length)];let w=weapons[Math.floor(Math.random()*weapons.length)];weapon={name:w[0],bonus:w[1]};db.used.push(tech[0]);db.runs++;save();$("weapon").textContent=weapon.name+"（傷害 +"+weapon.bonus+"）";$("weaponDesc").textContent="本局專屬咒具。";$("tech").textContent=tech[0];$("techDesc").textContent=tech[2]+" 領域："+tech[4]+"。";$("draw").disabled=true;$("enter").disabled=false;render()};
 $("enter").onclick=start;
-const c=$("scene"),ctx=c.getContext("2d");let W=360,H=540,D=1;
+const c=$("scene"),ctx=c.getContext("2d");let W=360,H=540,D=1;const bossSprite=new Image();bossSprite.src="./assets/sukuna.webp";
 function resize(){let r=c.getBoundingClientRect();W=r.width;H=r.height;D=Math.min(devicePixelRatio||1,2);c.width=W*D;c.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
 window.addEventListener("resize",()=>{if(!$("battle").classList.contains("hidden"))resize()});
 function start(){game={hp:1100,max:1100,x:.5,y:.32,px:.5,py:.79,shots:[],fx:[],t:0,wait:1.4,freeze:0,dodge:0,ended:false};$("fighter").textContent=player.name;$("currentTech").textContent=tech[0];$("currentWeapon").textContent="武器："+weapon.name;$("result").classList.add("hidden");$("log").textContent="你踏入新宿廢墟，宿儺正朝你的方向走來。";screen("battle");resize();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
@@ -60,15 +60,17 @@ c.addEventListener("pointerup",e=>{if(!pointer||!game)return;let p=pointer,charg
 c.addEventListener("pointercancel",()=>{pointer=null;$("chargeFill").style.width="0%"});
 function draw(){ctx.clearRect(0,0,W,H);let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#26364f");bg.addColorStop(1,"#0b111b");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);for(let i=0;i<8;i++){ctx.fillStyle="#172334";let x=i*W/7-20,h=90+(i*43%125);ctx.fillRect(x,H*.52-h,W/9,h+H*.48)}ctx.fillStyle="#263346";ctx.fillRect(0,H*.62,W,H*.38);
 if(game.freeze>0&&tech[1]==="limitless"){ctx.fillStyle="#02040b";ctx.fillRect(0,0,W,H);for(let i=0;i<130;i++){ctx.fillStyle=i%4?"#fff":"#a9caff";ctx.beginPath();ctx.arc(i*79%W,i*47%H,1+i%3,0,6.28);ctx.fill()}ctx.fillStyle="#fff";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText("無量空處",W/2,H*.17)}
-// Stylized boss avatar: pink hair, four arms, extra mouth and striped trousers.
-let x=game.x*W,y=game.y*H,s=Math.min(W/250,H/390);ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-ctx.fillStyle="#edb18d";ctx.strokeStyle="#211b23";ctx.lineWidth=8;ctx.lineCap="round";
-ctx.beginPath();ctx.moveTo(-42,8);ctx.lineTo(-105,42);ctx.lineTo(-142,27);ctx.moveTo(42,8);ctx.lineTo(105,42);ctx.lineTo(142,27);ctx.moveTo(-38,28);ctx.lineTo(-95,85);ctx.lineTo(-128,96);ctx.moveTo(38,28);ctx.lineTo(95,85);ctx.lineTo(128,96);ctx.stroke();
-ctx.fillStyle="#edb18d";ctx.beginPath();ctx.ellipse(0,0,48,65,0,0,6.28);ctx.fill();ctx.fillStyle="#e6a987";ctx.fillRect(-37,48,74,37);
-ctx.fillStyle="#e3a88a";ctx.beginPath();ctx.ellipse(0,-67,31,39,0,0,6.28);ctx.fill();ctx.fillStyle="#d96b91";for(let i=0;i<9;i++){ctx.beginPath();ctx.moveTo(-27+i*7,-88);ctx.lineTo(-18+i*8,-121-(i%3)*7);ctx.lineTo(-8+i*7,-87);ctx.fill()}
-ctx.fillStyle="#261b22";ctx.beginPath();ctx.arc(0,-60,24,0,Math.PI);ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(-17,-59,34,4);ctx.fillStyle="#e94867";ctx.beginPath();ctx.ellipse(0,76,18,14,0,0,6.28);ctx.fill();
-ctx.fillStyle="#20232e";ctx.fillRect(-35,88,70,18);ctx.fillStyle="#555965";ctx.beginPath();ctx.moveTo(-35,102);ctx.lineTo(-42,214);ctx.lineTo(-5,218);ctx.lineTo(0,115);ctx.lineTo(8,218);ctx.lineTo(44,214);ctx.lineTo(35,102);ctx.fill();ctx.strokeStyle="#a0a1a8";ctx.lineWidth=4;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-36,120+i*18);ctx.lineTo(35,112+i*18);ctx.stroke()}ctx.fillStyle="#edb18d";ctx.beginPath();ctx.ellipse(-24,225,15,7,0,0,6.28);ctx.ellipse(24,225,15,7,0,0,6.28);ctx.fill();ctx.restore();
-ctx.fillStyle="#fff";ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillText("宿儺",x,y+Math.min(250,H*.35));
+// 使用玩家提供的宿儺實拍圖作為敵人本體素材。
+let x=game.x*W,y=game.y*H;
+let bossW=Math.min(W*.72,H*.48*.79),bossH=bossW*1.265;
+if(bossSprite.complete&&bossSprite.naturalWidth){
+ ctx.save();ctx.shadowColor="#ff536c99";ctx.shadowBlur=22;
+ ctx.drawImage(bossSprite,x-bossW/2,y-bossH*.43,bossW,bossH);
+ ctx.restore();
+}else{
+ ctx.fillStyle="#d96b91";ctx.beginPath();ctx.arc(x,y,34,0,6.28);ctx.fill();
+ ctx.fillStyle="#fff";ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillText("宿儺載入中",x,y+52);
+}
 for(let s of game.shots){let xx=s.x*W,yy=s.y*H;ctx.save();ctx.shadowBlur=20;ctx.shadowColor=s.color;ctx.fillStyle=s.color;if(s.kind==="shrine"&&!s.charged){ctx.strokeStyle=s.color;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(xx-20,yy+12);ctx.lineTo(xx+22,yy-12);ctx.stroke()}else{ctx.beginPath();ctx.arc(xx,yy,s.charged?16:8,0,6.28);ctx.fill();if(s.kind==="limitless"){ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(xx,yy,13+Math.sin(game.t*20)*3,0,6.28);ctx.stroke()}if(s.kind==="blood"){ctx.fillStyle="#ff3855";ctx.fillRect(xx-2,yy+10,4,12)}}ctx.restore()}
 for(let f of game.fx){ctx.globalAlpha=Math.max(0,1-f.a);ctx.strokeStyle=f.col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x*W,f.y*H,36*f.a,0,6.28);ctx.stroke();ctx.globalAlpha=1}
 ctx.fillStyle="#77d4ff";ctx.beginPath();ctx.arc(game.px*W,game.py*H,8,0,6.28);ctx.fill();ctx.fillStyle="#fff";ctx.font="10px sans-serif";ctx.fillText("你",game.px*W,game.py*H-13)}
